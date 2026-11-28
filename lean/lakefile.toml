@@ -1,0 +1,10 @@
+name = "Spatial7"
+version = "0.1.0"
+defaultTargets = ["Spatial7"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+
+[[lean_lib]]
+name = "Spatial7"

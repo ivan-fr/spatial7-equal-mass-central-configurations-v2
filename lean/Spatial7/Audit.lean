@@ -1,0 +1,21 @@
+import Spatial7
+
+#print axioms Spatial7.gauge14_reconstruction_21eq
+#print axioms Spatial7.not_coplanar_of_strictly3D7
+#print axioms Spatial7.centeredD2d_reconstruction_21eq
+#print axioms Spatial7.centered_regular_octahedron_is_cc
+#print axioms Spatial7.centered_d4h_exists_unique
+#print axioms Spatial7.centeredD2dG1_hasDerivAt_zero
+#print axioms Spatial7.centered_pitchfork_exists_unique
+#print axioms Spatial7.centered_pitchfork_strictAnti_and_bounds
+#print axioms Spatial7.centered_pitchfork_mu1_enclosure
+#print axioms Spatial7.certify_gauge14_root
+#print axioms Spatial7.not_areSimilar7_of_cut
+#print axioms Spatial7.twenty_equal_mass_non_similar_3D_7body_central_configurations
+#print axioms Spatial7.areLabeledSimilarO3_of_rigid
+#print axioms Spatial7.areLabeledSimilarSO3_of_rigid
+#print axioms Spatial7.gauge14_reconstruction_21eq_M
+#print axioms Spatial7.continue_cert_near_equal_mass
+#print axioms Spatial7.perturbation_20_non_similar_near_equal_mass
+#print axioms Spatial7.perturbation_20475_labeled_O3_near_equal_mass
+#print axioms Spatial7.perturbation_40950_labeled_SO3_near_equal_mass

@@ -1,0 +1,103 @@
+name: Verify Spatial 7-Body Central Configurations
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  lean4-proof:
+    name: Lean 4.36.0 Formal Proofs & Axiom Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Fetch Mathlib cache and build Spatial7
+        working-directory: lean
+        run: |
+          lake exe cache get
+          lake build Spatial7
+      - name: Run Axiom Audit & Comment-Stripped Forbidden-Keyword Check
+        working-directory: lean
+        run: |
+          lake env lean Spatial7/Audit.lean > audit.txt 2>&1
+          cat audit.txt
+          python3 - <<'PY'
+          import pathlib, re, sys
+
+          # 1. Comment-stripped forbidden-keyword check across all Lean sources
+          forbidden = re.compile(r'\b(sorry|admit|native_decide|axiom)\b')
+          for p in sorted(pathlib.Path('.').rglob('*.lean')):
+              if '.lake' in p.parts:
+                  continue
+              text = p.read_text()
+              # Strip block comments /- ... -/ and line comments -- ...
+              text = re.sub(r'/-.*?-/', '', text, flags=re.S)
+              text = re.sub(r'--[^\n]*', '', text)
+              m = forbidden.search(text)
+              if m:
+                  print(f"FORBIDDEN TOKEN {m.group(0)} in {p}")
+                  sys.exit(1)
+
+          # 2. Strict axiom allowlist on Audit.lean output
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          audit = pathlib.Path('audit.txt').read_text()
+          lines = [l for l in audit.splitlines() if 'depends on axioms:' in l]
+          if len(lines) < 19:
+              print(f"Expected >= 19 audited theorems, found {len(lines)}")
+              sys.exit(1)
+          for l in lines:
+              m = re.search(r'\[([^\]]+)\]', l)
+              axs = {a.strip() for a in m.group(1).split(',')} if m else set()
+              extra = axs - allowed
+              if extra:
+                  print(f"DISALLOWED AXIOMS {extra} in: {l}")
+                  sys.exit(1)
+          print(f"AUDIT PASSED: {len(lines)} theorems strictly within {sorted(allowed)}, zero forbidden tokens.")
+          PY
+
+  rust-pandsysroots:
+    name: Rust pandsysroots v0.34.0 Certification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run 12 homotopy-free 7-body subsystem benchmarks
+        run: cargo run --release
+
+  python-250digits:
+    name: Independent 250-Digit mpmath Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install mpmath and verify all 20 polyhedra, pitchfork curve, and C5v cliff
+        run: |
+          pip install mpmath
+          python3 verify_250digits.py
+
+  latex-preprint:
+    name: Pure-7-Bit-ASCII Check & Tectonic PDF Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify pure 7-bit ASCII in LaTeX source
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          data = pathlib.Path('paper/Spatial7_Equal_Mass_Central_Configurations.tex').read_bytes()
+          bad = [(i, b) for i, b in enumerate(data) if b >= 128]
+          if bad:
+              print(f"Non-ASCII bytes found: {bad[:10]}")
+              sys.exit(1)
+          print(f"Pure 7-bit ASCII verified ({len(data)} bytes).")
+          PY
+      - uses: wtfjoke/setup-tectonic@v3
+      - name: Compile LaTeX manuscript
+        working-directory: paper
+        run: tectonic Spatial7_Equal_Mass_Central_Configurations.tex
